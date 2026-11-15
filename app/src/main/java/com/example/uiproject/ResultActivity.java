@@ -134,7 +134,6 @@ public class ResultActivity extends AppCompatActivity {
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         startActivity(Intent.createChooser(intent, "이미지 공유"));
-
         //[통합]외부 앱에서 접근 가능한 Uri인지 확인
     }
 
