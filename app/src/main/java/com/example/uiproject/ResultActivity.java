@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
 
+
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.uiproject.databinding.ActivityResultBinding;
@@ -17,6 +18,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.UUID;
 
 public class ResultActivity extends AppCompatActivity {
 
@@ -24,6 +26,10 @@ public class ResultActivity extends AppCompatActivity {
     private Uri imageUri;
 
     public static final String EXTRA_IMAGE_URI = "masked_image_uri";
+    public static final String EXTRA_FROM_HISTORY = "from_history";
+
+    private boolean isFromHistory;
+    private String historyId;
     //같은 결과 화면에서 자동 저장이 여러번 실행 되는거 방지
     private boolean historySaveStart = false;
 
@@ -34,11 +40,28 @@ public class ResultActivity extends AppCompatActivity {
         binding = ActivityResultBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        isFromHistory = getIntent().getBooleanExtra(EXTRA_FROM_HISTORY, false);
+
+        if (savedInstanceState != null){
+            historyId = savedInstanceState.getString("historyId");
+        }
+
+        if (historyId == null){
+            historyId = UUID.randomUUID().toString();
+        }
+
         loadImage();
 
         binding.saveButton.setOnClickListener(v -> saveImage());
         binding.shareButton.setOnClickListener(v -> shareImage());
         binding.backButton.setOnClickListener(v -> finish());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState){
+        super.onSaveInstanceState(outState);
+
+        outState.putString("historyId", historyId);
     }
 
     //결과 이미지 표시
@@ -59,7 +82,7 @@ public class ResultActivity extends AppCompatActivity {
                 }
                 binding.imageView.setImageBitmap(bitmap);
                 //결과 이미지 로딩 성공 시 최근 작업 내역에 자동저장
-                if(!historySaveStart){
+                if(!historySaveStart && !isFromHistory){
                     historySaveStart = true;
                     addCompletedImageToHistory(bitmap);
                 }
@@ -83,7 +106,7 @@ public class ResultActivity extends AppCompatActivity {
         //가림 완료 이미지를 백그라운드에서 저장하고, 성공 또는 실패 여부를 로그에 기록한 뒤 Executor를 종료
         executor.execute(()-> {
             try {
-                HistoryManager.saveHistoryImage(getApplicationContext(), finalBitmap);
+                HistoryManager.saveHistoryImage(getApplicationContext(), finalBitmap, historyId);
                 Log.d("SAFREMASK", " 최근 작업내역 저장 완료");
             } catch (IOException e) {
                 Log.d("SAFEMASK", "최근 내역 저장 실패", e);

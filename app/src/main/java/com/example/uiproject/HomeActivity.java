@@ -20,6 +20,7 @@ public class HomeActivity extends AppCompatActivity {
     private Uri selectedImageUri;
     //최근 작업 내역을 RecyclerView에 표시하기 위한 Adaptor
     private HistoryAdaptor historyAdaptor;
+    private final Runnable historyChangedListener = this::loadHistory;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> photoPicker =
             registerForActivityResult(
@@ -63,10 +64,25 @@ public class HomeActivity extends AppCompatActivity {
         historyAdaptor.updateFiles(files);
     }
     //홈 화면으로 돌아올 때 최근 작업 내역 새로고침
+    @Override
     protected void onResume(){
         super.onResume();
 
         if (historyAdaptor != null)
             loadHistory();
+    }
+
+    @Override
+    protected void  onStart(){
+        super.onStart();
+
+        HistoryManager.addHistoryListener(historyChangedListener);
+    }
+
+    @Override
+    protected void onStop(){
+        HistoryManager.removeHistoryListener(historyChangedListener);
+
+        super.onStop();
     }
 }

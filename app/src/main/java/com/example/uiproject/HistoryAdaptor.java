@@ -1,14 +1,20 @@
 package com.example.uiproject;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
@@ -61,9 +67,56 @@ public class HistoryAdaptor extends RecyclerView.Adapter<HistoryAdaptor.ViewHold
 
         holder.fileName.setText(file.getName());
 
-        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.getDefault());
+        SimpleDateFormat dateFormat = new SimpleDateFormat("'IMG_'yyyy.MM.dd HH:mm", Locale.getDefault());
         String workDate = dateFormat.format(new Date(file.lastModified()));
         holder.date.setText(workDate);
+
+        holder.itemView.setOnClickListener(v ->{
+            openResult(file);
+        });
+        holder.menuButton.setOnClickListener(v-> {
+            showMenu(v, file);
+        });
+    }
+
+    //최근 작업 이미지를 결과 화면에서 열기
+    private void openResult(File file){
+        if (!file.exists()) {
+            Toast.makeText(context, "이미지가 존재하지 않습니다.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Uri imageUri = FileProvider.getUriForFile(context, context.getPackageName()+".fileprovider", file);
+        Intent intent = new Intent(context, ResultActivity.class);
+
+        intent.putExtra(ResultActivity.EXTRA_IMAGE_URI, imageUri);
+        intent.putExtra(ResultActivity.EXTRA_FROM_HISTORY, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        context.startActivity(intent);
+    }
+
+    private void showMenu(View view, File file){
+        PopupMenu popup = new PopupMenu(context, view);
+        popup.getMenu().add("삭제하기");
+        popup.setOnMenuItemClickListener(item -> {
+            showDeleteDialog(file);
+            return true;
+        });
+
+        popup.show();
+    }
+
+    private void showDeleteDialog(File file){
+        new AlertDialog.Builder(context)
+                .setTitle("작업 내역 삭제")
+                .setMessage("해당 작업 내역을 삭제하시겠습니까?")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("삭제", (dialog, which) -> {
+                if (HistoryManager.deleteHistoryImage(file)){
+                    Toast.makeText(context, "삭제되었습니다.", Toast.LENGTH_SHORT).show();}
+                else{
+                    Toast.makeText(context, "삭제에 실패했습니다.", Toast.LENGTH_SHORT).show();
+                }
+                }).show();
     }
 
     //저장된 전체 이미지 개수 반환
@@ -83,6 +136,7 @@ public class HistoryAdaptor extends RecyclerView.Adapter<HistoryAdaptor.ViewHold
         ImageView imageView;
         TextView fileName;
         TextView date;
+        TextView menuButton;
 
         public ViewHolder(@NonNull View itemView){
             super(itemView);
@@ -90,6 +144,7 @@ public class HistoryAdaptor extends RecyclerView.Adapter<HistoryAdaptor.ViewHold
             imageView = itemView.findViewById(R.id.historyImage);
             fileName = itemView.findViewById(R.id.historyFileName);
             date = itemView.findViewById(R.id.historyDate);
+            menuButton = itemView.findViewById(R.id.historyMenu);
         }
     }
 }

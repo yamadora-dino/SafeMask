@@ -3,21 +3,38 @@ package com.example.uiproject;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.UUID;
-
-import kotlin.io.path.IllegalFileNameException;
+import java.util.HashSet;
+import java.util.Set;
 
 public class HistoryManager {
 
     private static final String FOLDER = "history";
+
+    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static final Set<Runnable> listeners = new HashSet<>();
+    public static void addHistoryListener(Runnable listener){
+        listeners.add(listener);
+    }
+    public static void removeHistoryListener(Runnable listener){
+        listeners.remove(listener);
+    }
+    private static void notifyHistoryChanged(){
+        mainHandler.post(() -> {
+            for (Runnable listener : new HashSet<>(listeners)){
+                listener.run();
+            }
+        });
+    }
     //1. 가림 완료 이미지를 앱 내부 저장소에 저장하는 기능
-    public static File saveHistoryImage(Context context, Bitmap bitmap)
+    public static File saveHistoryImage(Context context, Bitmap bitmap, String historyId)
     throws IOException {
         if (bitmap == null)
             throw new IllegalArgumentException("이미지가 없습니다.");
@@ -27,21 +44,33 @@ public class HistoryManager {
         if (!dir.exists() && !dir.mkdirs())
             throw new IOException("폴더 생성 실패");
 
-        File file = new File(dir, UUID.randomUUID().toString() + ".png");
+        File file = new File(dir, historyId + ".png");
 
-        try (FileOutputStream out = new FileOutputStream(file)){
-            boolean success = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        if (file.exists())
+            return file;
 
-            if (!success) {
-                throw new IOException("이미지 저장 실패");
+        File tempFile = new File(dir, historyId + ".tmp");
+
+        try {
+            try (FileOutputStream out = new FileOutputStream(tempFile)) {
+                boolean success = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+
+                if (!success) {
+                    throw new IOException("이미지 저장 실패");
+                }
+            }
+            if (!tempFile.renameTo(file)) {
+                throw new IOException("파일 변경 실패");
             }
         } catch (IOException e) {
-            file.delete();
+            tempFile.delete();
             throw e;
         }
-        return file;
 
+        notifyHistoryChanged();
+        return file;
     }
+
 
     //2. 저장된 이미지를 최신순으로 가져오기
     public static File[] getHistory(Context context) {
@@ -84,5 +113,18 @@ public class HistoryManager {
         options.inSampleSize = sampleSize;
 
         return BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+    }
+    //4. 최근 작업 이미지 삭제
+    public static synchronized boolean deleteHistoryImage(File file){
+        if (file==null || !file.exists()){
+            return false;
+        }
+
+        boolean deleted = file.delete();
+
+        if (deleted){
+            notifyHistoryChanged();
+        }
+        return deleted;
     }
 }
