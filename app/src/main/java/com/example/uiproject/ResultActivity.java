@@ -26,9 +26,9 @@ public class ResultActivity extends AppCompatActivity {
     private Uri imageUri;
 
     public static final String EXTRA_IMAGE_URI = "masked_image_uri";
-    public static final String EXTRA_FROM_HISTORY = "from_history";
 
-    private boolean isFromHistory;
+
+
     private String historyId;
     //같은 결과 화면에서 자동 저장이 여러번 실행 되는거 방지
     private boolean historySaveStart = false;
@@ -40,7 +40,7 @@ public class ResultActivity extends AppCompatActivity {
         binding = ActivityResultBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        isFromHistory = getIntent().getBooleanExtra(EXTRA_FROM_HISTORY, false);
+
 
         if (savedInstanceState != null){
             historyId = savedInstanceState.getString("historyId");
@@ -54,7 +54,13 @@ public class ResultActivity extends AppCompatActivity {
 
         binding.saveButton.setOnClickListener(v -> saveImage());
         binding.shareButton.setOnClickListener(v -> shareImage());
-        binding.backButton.setOnClickListener(v -> finish());
+        binding.backButton.setOnClickListener(v -> {
+            Intent intent = new Intent(ResultActivity.this, HomeActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
+        });
     }
 
     @Override
@@ -82,7 +88,7 @@ public class ResultActivity extends AppCompatActivity {
                 }
                 binding.imageView.setImageBitmap(bitmap);
                 //결과 이미지 로딩 성공 시 최근 작업 내역에 자동저장
-                if(!historySaveStart && !isFromHistory){
+                if(!historySaveStart){
                     historySaveStart = true;
                     addCompletedImageToHistory(bitmap);
                 }

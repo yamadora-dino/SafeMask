@@ -2,9 +2,7 @@ package com.example.uiproject;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
-import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,7 +12,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
@@ -71,28 +68,13 @@ public class HistoryAdaptor extends RecyclerView.Adapter<HistoryAdaptor.ViewHold
         String workDate = dateFormat.format(new Date(file.lastModified()));
         holder.date.setText(workDate);
 
-        holder.itemView.setOnClickListener(v ->{
-            openResult(file);
-        });
+
         holder.menuButton.setOnClickListener(v-> {
             showMenu(v, file);
         });
     }
 
-    //최근 작업 이미지를 결과 화면에서 열기
-    private void openResult(File file){
-        if (!file.exists()) {
-            Toast.makeText(context, "이미지가 존재하지 않습니다.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Uri imageUri = FileProvider.getUriForFile(context, context.getPackageName()+".fileprovider", file);
-        Intent intent = new Intent(context, ResultActivity.class);
 
-        intent.putExtra(ResultActivity.EXTRA_IMAGE_URI, imageUri);
-        intent.putExtra(ResultActivity.EXTRA_FROM_HISTORY, true);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        context.startActivity(intent);
-    }
 
     private void showMenu(View view, File file){
         PopupMenu popup = new PopupMenu(context, view);
